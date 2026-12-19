@@ -7,7 +7,7 @@ import requests
 from dotenv import load_dotenv
 from groq import Groq
 
-load_dotenv()  # reads GROQ_API_KEY from the .env file
+load_dotenv(override=True)  # reads keys from the .env file
 
 MODEL = "openai/gpt-oss-120b"
 MAX_DIFF_CHARS = 30_000  # free tiers have size limits, so keep the diff small
@@ -30,6 +30,8 @@ Reply with ONLY valid JSON, no other text, in exactly this shape:
 Severity must be low, medium, or high.
 If there are no problems, use an empty list for "issues".
 """
+
+SEVERITY_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 
 
 def parse_pr_url(url):
@@ -69,11 +71,50 @@ def review_diff(diff):
     return response.choices[0].message.content
 
 
-def main():
-    if len(sys.argv) != 2:
-        sys.exit("Usage: python review_pr_groq.py <github-pr-url or file.diff>")
+def build_comment(result):
+    """Turn the review JSON into a readable GitHub comment."""
+    lines = ["## 🤖 AI Code Review", "", f"**Summary:** {result.get('summary', '')}", ""]
+    for issue in result["issues"]:
+        icon = SEVERITY_ICON.get(issue.get("severity", ""), "⚪")
+        lines.append(
+            f"### {icon} {issue.get('severity', '').upper()}: "
+            f"`{issue.get('file', '?')}` (around line {issue.get('line', '?')})"
+        )
+        lines.append(f"**Problem:** {issue.get('problem', '')}")
+        lines.append("")
+        lines.append(f"**Suggested fix:** {issue.get('fix', '')}")
+        lines.append("")
+    lines.append("---")
+    lines.append("*Automated review. It can be wrong, so please double-check.*")
+    return "\n".join(lines)
 
-    arg = sys.argv[1]
+
+def post_comment(owner, repo, number, result):
+    """Post the review as a comment on the pull request."""
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        sys.exit("GITHUB_TOKEN is missing in your .env file.")
+
+    url = f"https://api.github.com/repos/{owner}/{repo}/issues/{number}/comments"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+    }
+    response = requests.post(
+        url, headers=headers, json={"body": build_comment(result)}, timeout=30
+    )
+    response.raise_for_status()
+    return response.json()["html_url"]
+
+
+def main():
+    post = "--post" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--post"]
+    if len(args) != 1:
+        sys.exit("Usage: python review_pr_groq.py <github-pr-url or file.diff> [--post]")
+
+    arg = args[0]
+    owner = None
     if arg.endswith(".diff"):
         with open(arg, encoding="utf-8") as f:
             diff = f.read()
@@ -84,8 +125,6 @@ def main():
         owner, repo, number = parse_pr_url(arg)
         print(f"Fetching diff for {owner}/{repo} PR #{number}...")
         diff = fetch_diff(owner, repo, number)
-
-        
 
     print(f"Got {len(diff)} characters of diff. Asking the AI for a review...\n")
     raw = review_diff(diff).strip()
@@ -105,6 +144,15 @@ def main():
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
     print(f"Saved to {filename}")
+
+    if post:
+        if owner is None:
+            print("Can't post: this was a local .diff file, not a GitHub PR.")
+        elif not result["issues"]:
+            print("No issues found, so nothing was posted.")
+        else:
+            comment_url = post_comment(owner, repo, number, result)
+            print(f"Posted comment: {comment_url}")
 
 
 if __name__ == "__main__":
