@@ -1,0 +1,11 @@
+diff --git a/app/report.py b/app/report.py
+--- a/app/report.py
++++ b/app/report.py
+@@ -3,5 +3,5 @@
+ def total_price(items):
+     total = 0
+-    for i in range(len(items)):
+-        total += items[i].price
++    for i in range(len(items) - 1):
++        total += items[i].price
+     return total

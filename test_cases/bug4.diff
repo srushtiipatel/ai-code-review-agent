@@ -1,0 +1,12 @@
+diff --git a/app/files.py b/app/files.py
+--- a/app/files.py
++++ b/app/files.py
+@@ -1,7 +1,6 @@
+ import os
+ 
+ def read_upload(filename):
+-    safe = os.path.basename(filename)
+-    path = os.path.join("uploads", safe)
++    path = os.path.join("uploads", filename)
+     with open(path) as f:
+         return f.read()

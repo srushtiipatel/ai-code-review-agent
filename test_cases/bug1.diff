@@ -1,0 +1,10 @@
+diff --git a/app/db.py b/app/db.py
+--- a/app/db.py
++++ b/app/db.py
+@@ -10,4 +10,5 @@
+ def get_user(conn, username):
+-    cur = conn.execute("SELECT * FROM users WHERE name = ?", (username,))
+-    return cur.fetchone()
++    query = f"SELECT * FROM users WHERE name = '{username}'"
++    cur = conn.execute(query)
++    return cur.fetchone()

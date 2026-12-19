@@ -1,0 +1,8 @@
+diff --git a/app/utils.py b/app/utils.py
+--- a/app/utils.py
++++ b/app/utils.py
+@@ -5,4 +5,5 @@
+ def add(a, b):
+-    return a + b
++    """Return the sum of a and b."""
++    return a + b

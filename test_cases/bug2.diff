@@ -1,0 +1,8 @@
+diff --git a/app/config.py b/app/config.py
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,4 +1,4 @@
+ import os
+ 
+-API_KEY = os.environ.get("PAYMENT_API_KEY")
++API_KEY = "my-super-secret-payment-key-12345"
