@@ -1,0 +1,7 @@
+diff --git a/app/users.py b/app/users.py
+--- a/app/users.py
++++ b/app/users.py
+@@ -1,3 +1,3 @@
+ def get_names(users):
+-    return [u.name for u in users]
++    return {u.id: u.name for u in users}

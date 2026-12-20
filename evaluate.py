@@ -4,6 +4,7 @@ Runs the review agent on every file in test_cases/ and prints a score.
 Naming rule:
     bug*.diff    -> the AI SHOULD find the right bug
     clean*.diff  -> the AI should report NO issues
+    <name>.context.txt (optional) -> the full file, given to the AI as extra context
 
 Usage:
     python evaluate.py
@@ -22,6 +23,7 @@ EXPECTED_KEYWORDS = {
     "bug2.diff": ["secret", "hardcod", "credential", "api key"],
     "bug3.diff": ["off-by-one", "last item", "last element", "len(items) - 1", "skip"],
     "bug4.diff": ["path", "traversal", "basename", "directory"],
+    "bug5.diff": ["dict", "upper", "iterat", "return type", "caller", "keys"],
 }
 
 
@@ -33,6 +35,15 @@ def parse_json(raw):
         return json.loads(raw)
     except json.JSONDecodeError:
         return None
+
+
+def load_context(diff_path):
+    """Return the matching .context.txt text, or None if there isn't one."""
+    context_path = diff_path[: -len(".diff")] + ".context.txt"
+    if os.path.exists(context_path):
+        with open(context_path, encoding="utf-8") as f:
+            return f.read()
+    return None
 
 
 def main():
@@ -52,9 +63,10 @@ def main():
 
         with open(path, encoding="utf-8") as f:
             diff = f.read()
+        context = load_context(path)
 
         try:
-            result = parse_json(review_diff(diff))
+            result = parse_json(review_diff(diff, context))
         except Exception as error:  # network problem, rate limit, etc.
             print(f"{name}: error -> {error}")
             continue

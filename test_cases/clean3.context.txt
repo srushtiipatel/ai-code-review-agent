@@ -1,0 +1,8 @@
+def get_encoding(headers):
+    content_type = headers.get("content-type")
+    if not content_type:
+        return None
+    if "text" in content_type:
+        return "ISO-8859-1"
+    if "json" in content_type.lower():
+        return "utf-8"
