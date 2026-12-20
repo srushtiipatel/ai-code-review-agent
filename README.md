@@ -2,7 +2,7 @@
 
 An AI agent that automatically reviews GitHub pull requests. When a PR is opened, it reads the changes **and the full files they touch**, looks for real bugs, and posts a review comment on the PR, with no human running anything.
 
-![Robot review on a pull request](docs/images/context-review.png)
+<img width="1133" height="728" alt="image" src="https://github.com/user-attachments/assets/871916f9-4f87-4601-8ebe-9d6d8e86352c" />
 
 *The agent caught a bug in code that was not part of the diff (see "How it works" below).*
 
@@ -59,7 +59,7 @@ False alarms: 0/3 (0%)
 
 **Limits:** 8 cases is small and most bugs are textbook examples I wrote, so these numbers show the approach works, not that it is production-ready. The model also gives different answers across runs without `temperature=0`, which is why that setting is on.
 
-![Automated GitHub Actions run](docs/images/actions-run.png)
+<img width="1600" height="614" alt="image" src="https://github.com/user-attachments/assets/942a02eb-1bd5-4fa1-8773-b4b580f75364" />
 
 ## Run it yourself
 
